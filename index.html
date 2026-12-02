@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工作滿意度問卷 Job Satisfaction Questionnaire</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --ink: #1f2933; --muted: #5f6b7a;
+    --accent: #2f6f5e; --accent-soft: #e3efea; --line: #dcdfe3; --danger: #b3372f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    font-size: 17px; line-height: 1.6;
+  }
+  header {
+    max-width: 680px; margin: 0 auto; padding: 16px 20px 0;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  header .brand { font-weight: 600; font-size: 15px; color: var(--muted); }
+  .lang-toggle {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 999px; padding: 6px 14px; font-size: 14px; cursor: pointer;
+  }
+  main { max-width: 680px; margin: 0 auto; padding: 16px 20px 40px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 24px 22px; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+  h1 { font-size: 24px; margin: 0 0 12px; line-height: 1.35; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 12px; padding-left: 20px; }
+  li { margin-bottom: 6px; }
+  .source { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; margin-top: 18px; }
+  .btn {
+    display: block; width: 100%; border: none; border-radius: 10px;
+    padding: 14px 16px; font-size: 17px; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: #fff; margin-top: 16px;
+  }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .row { display: flex; gap: 10px; }
+  .row .btn { margin-top: 18px; }
+  .progress-text { font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 18px; }
+  .bar > div { height: 100%; background: var(--accent); transition: width 0.2s; }
+  .stem { font-size: 15px; color: var(--muted); margin-bottom: 8px; }
+  .item { font-size: 21px; font-weight: 600; line-height: 1.45; margin-bottom: 18px; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .opt {
+    display: flex; align-items: center; gap: 14px; width: 100%; text-align: left;
+    border: 1.5px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 10px; padding: 12px 14px; font-size: 16px; cursor: pointer;
+  }
+  .opt .num {
+    flex: 0 0 32px; height: 32px; border-radius: 50%; display: flex;
+    align-items: center; justify-content: center; font-weight: 700;
+    background: var(--bg); color: var(--muted);
+  }
+  .opt.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .opt.selected .num { background: var(--accent); color: #fff; }
+  .scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+  .score { background: var(--accent-soft); border-radius: 10px; padding: 14px 8px; text-align: center; }
+  .score .v { font-size: 28px; font-weight: 700; color: var(--accent); }
+  .score .k { font-size: 14px; color: var(--muted); }
+  .note { font-size: 14px; color: var(--muted); }
+  .error { color: var(--danger); }
+  .center { text-align: center; }
+  @media (max-width: 420px) {
+    .scores { grid-template-columns: 1fr; }
+    h1 { font-size: 22px; }
+    .item { font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand" id="brand"></span>
+  <button class="lang-toggle" id="langBtn" type="button"></button>
+</header>
+<main id="app"></main>
+
+<script>
+(function () {
+  "use strict";
+
+  // 部署 Apps Script 後，把「網頁應用程式網址」貼在這裡
+  var ENDPOINT = "https://script.google.com/macros/s/AKfycbw9WI3UEXrSrG2EPYsdeeSjihDCejfzJe_0UjDzybOVvaL6e-ebu-pU0xwi0iplNnKPvg/exec";
+
+  var ITEMS_EN = [
+    "Being able to keep busy all the time",
+    "The chance to work alone on the job",
+    "The chance to do different things from time to time",
+    "The chance to be “somebody” in the community",
+    "The way my boss handles his/her workers",
+    "The competence of my supervisor in making decision",
+    "Being able to do things that don’t go against my conscience",
+    "The way my job provides for steady employment",
+    "The chance to do things for other people",
+    "The chance to tell people what to do",
+    "The chance to do something that makes use of my abilities",
+    "The way company policies are put into practices",
+    "My pay and the amount of work I do",
+    "The chances for advancement of this job",
+    "The freedom to use my own judgement",
+    "The chance to try my own methods of doing the job",
+    "The working conditions",
+    "The way my co-workers get along with each other",
+    "The praise I get for doing a good job",
+    "The feeling of accomplishment I get from the job"
+  ];
+
+  var ITEMS_ZH = [
+    "能夠一直保持忙碌",
+    "在工作中有獨自作業的機會",
+    "有時能做不同事情的機會",
+    "在社區中成為「有份量的人」的機會",
+    "上司對待部屬的方式",
+    "主管做決策的能力",
+    "能做不違背自己良心的事",
+    "這份工作提供穩定就業的程度",
+    "為他人做事的機會",
+    "指導他人做事的機會",
+    "能發揮自己能力的機會",
+    "公司政策落實執行的方式",
+    "我的薪資與工作量的對應",
+    "這份工作的升遷機會",
+    "運用自己判斷的自由",
+    "嘗試用自己的方法完成工作的機會",
+    "工作環境與條件",
+    "同事之間相處的情形",
+    "工作表現良好時得到的讚美",
+    "從工作中獲得的成就感"
+  ];
+
+  var INTRINSIC = [1, 2, 3, 4, 7, 8, 9, 10, 11, 15, 16, 20];
+  var EXTRINSIC = [5, 6, 12, 13, 14, 19];
+
+  var LABELS = {
+    zh: ["非常不滿意", "不滿意", "普通（既不滿意也不不滿意）", "滿意", "非常滿意"],
+    en: ["Very Dissatisfied", "Dissatisfied", "Neither Satisfied nor Dissatisfied", "Satisfied", "Very Satisfied"]
+  };
+
+  var T = {
+    zh: {
+      brand: "工作滿意度問卷",
+      toggle: "English",
+      title: "工作滿意度問卷",
+      intro: [
+        "您好，這份問卷是課程期末報告的一部分，目的在了解在職者對目前工作各個面向的滿意程度。",
+        "問卷共 20 題，大約需要 3–5 分鐘。請想一想您目前的工作，針對每一項回答您有多滿意。答案沒有對錯，請依照真實感受作答。"
+      ],
+      bullets: [
+        "本問卷不會收集姓名、學號、Email、電話等可以辨識您身分的資料，系統只會產生一組隨機的匿名編號。",
+        "作答資料只用於本課程報告的統計分析。",
+        "參與是自願的，您隨時可以關閉頁面停止作答，未完成的作答不會被送出。"
+      ],
+      consentNote: "按下「我同意，開始作答」即表示您已閱讀以上說明並同意參與。",
+      agree: "我同意，開始作答",
+      source: "量表來源：Weiss, D. J., Dawis, R. V., England, G. W., & Lofquist, L. H. (1967). Manual for the Minnesota Satisfaction Questionnaire. University of Minnesota. 中文翻譯為本組自譯。",
+      progress: function (i) { return "第 " + i + " / 20 題"; },
+      stem: "您對目前工作的這個方面有多滿意？",
+      prev: "上一題",
+      next: "下一題",
+      reviewTitle: "已完成全部 20 題",
+      reviewText: "確認無誤後請按「送出」。如果想修改答案，可以按「上一題」返回。",
+      submit: "送出",
+      submitting: "資料送出中，請稍候…",
+      doneTitle: "感謝您的作答！",
+      doneLead: "您的工作滿意度（1–5 分，分數越高代表越滿意）：",
+      general: "整體滿意", intrinsic: "內在滿意", extrinsic: "外在滿意",
+      doneNote: "此結果僅供參考，不代表任何診斷或評價。您現在可以關閉此頁面。",
+      errorTitle: "送出失敗",
+      errorText: "可能是網路不穩定。您的答案還保留著，請再試一次。",
+      retry: "重新送出"
+    },
+    en: {
+      brand: "Job Satisfaction Questionnaire",
+      toggle: "中文",
+      title: "Job Satisfaction Questionnaire",
+      intro: [
+        "This questionnaire is part of a course final project and asks how satisfied you are with different aspects of your current job.",
+        "There are 20 items, taking about 3–5 minutes. Please think about your present job and indicate how satisfied you are with each aspect. There are no right or wrong answers."
+      ],
+      bullets: [
+        "We do not collect your name, student ID, email, phone number, or any other identifying information. Only a random anonymous ID is generated.",
+        "Responses are used only for statistical analysis in this course project.",
+        "Participation is voluntary. You may close the page at any time; incomplete responses are not submitted."
+      ],
+      consentNote: "Clicking “I agree, start” means you have read the above and agree to take part.",
+      agree: "I agree, start",
+      source: "Source: Weiss, D. J., Dawis, R. V., England, G. W., & Lofquist, L. H. (1967). Manual for the Minnesota Satisfaction Questionnaire. University of Minnesota. Chinese translation by the project team.",
+      progress: function (i) { return "Item " + i + " of 20"; },
+      stem: "How satisfied are you with this aspect of your present job?",
+      prev: "Back",
+      next: "Next",
+      reviewTitle: "All 20 items completed",
+      reviewText: "Press “Submit” when you are ready. To change an answer, press “Back”.",
+      submit: "Submit",
+      submitting: "Submitting, please wait…",
+      doneTitle: "Thank you for your participation!",
+      doneLead: "Your job satisfaction (1–5; higher means more satisfied):",
+      general: "General", intrinsic: "Intrinsic", extrinsic: "Extrinsic",
+      doneNote: "These results are for reference only and are not a diagnosis or evaluation. You may now close this page.",
+      errorTitle: "Submission failed",
+      errorText: "This may be a network problem. Your answers are kept — please try again.",
+      retry: "Try again"
+    }
+  };
+
+  var state = {
+    lang: "zh",
+    page: "intro",      // intro | question | review | submitting | done | error
+    idx: 0,
+    answers: [],
+    startTime: null,
+    id: null,
+    sent: false,
+    scores: null
+  };
+  for (var i = 0; i < 20; i++) state.answers.push(null);
+
+  var app = document.getElementById("app");
+  var langBtn = document.getElementById("langBtn");
+  var brand = document.getElementById("brand");
+  var advanceTimer = null;
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (k === "class") node.className = attrs[k];
+        else if (k === "text") node.textContent = attrs[k];
+        else if (k === "onclick") node.addEventListener("click", attrs[k]);
+        else if (k === "disabled") node.disabled = !!attrs[k];
+        else node.setAttribute(k, attrs[k]);
+      }
+    }
+    (children || []).forEach(function (c) { if (c) node.appendChild(c); });
+    return node;
+  }
+
+  function makeId() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") {
+      return window.crypto.randomUUID();
+    }
+    var b = new Uint8Array(16);
+    window.crypto.getRandomValues(b);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    var h = Array.prototype.map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+    return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+  }
+
+  function mean(itemNums) {
+    var s = 0;
+    itemNums.forEach(function (n) { s += state.answers[n - 1]; });
+    return s / itemNums.length;
+  }
+
+  function computeScores() {
+    var all = [];
+    for (var n = 1; n <= 20; n++) all.push(n);
+    return { general: mean(all), intrinsic: mean(INTRINSIC), extrinsic: mean(EXTRINSIC) };
+  }
+
+  function render() {
+    var t = T[state.lang];
+    document.documentElement.lang = state.lang === "zh" ? "zh-Hant" : "en";
+    document.title = t.title;
+    brand.textContent = t.brand;
+    langBtn.textContent = t.toggle;
+    app.innerHTML = "";
+    var card = el("div", { class: "card" });
+
+    if (state.page === "intro") {
+      card.appendChild(el("h1", { text: t.title }));
+      t.intro.forEach(function (p) { card.appendChild(el("p", { text: p })); });
+      var ul = el("ul");
+      t.bullets.forEach(function (b) { ul.appendChild(el("li", { text: b })); });
+      card.appendChild(ul);
+      card.appendChild(el("p", { text: t.consentNote }));
+      card.appendChild(el("button", { class: "btn", type: "button", text: t.agree, onclick: function () {
+        if (!state.startTime) state.startTime = Date.now();
+        if (!state.id) state.id = makeId();
+        state.page = "question"; state.idx = 0; render(); window.scrollTo(0, 0);
+      } }));
+      card.appendChild(el("p", { class: "source", text: t.source }));
+    }
+
+    else if (state.page === "question") {
+      var i = state.idx;
+      var answeredCount = state.answers.filter(function (a) { return a !== null; }).length;
+      card.appendChild(el("div", { class: "progress-text", text: t.progress(i + 1) }));
+      var bar = el("div", { class: "bar" }, [el("div")]);
+      bar.firstChild.style.width = (answeredCount / 20 * 100) + "%";
+      card.appendChild(bar);
+      card.appendChild(el("div", { class: "stem", text: t.stem }));
+      card.appendChild(el("div", { class: "item", text: (i + 1) + ". " + (state.lang === "zh" ? ITEMS_ZH[i] : ITEMS_EN[i]) }));
+      var opts = el("div", { class: "options", role: "radiogroup" });
+      LABELS[state.lang].forEach(function (label, j) {
+        var val = j + 1;
+        var selected = state.answers[i] === val;
+        opts.appendChild(el("button", {
+          class: "opt" + (selected ? " selected" : ""), type: "button",
+          role: "radio", "aria-checked": selected ? "true" : "false",
+          onclick: function () { choose(val); }
+        }, [el("span", { class: "num", text: String(val) }), el("span", { text: label })]));
+      });
+      card.appendChild(opts);
+      card.appendChild(el("div", { class: "row" }, [
+        el("button", { class: "btn secondary", type: "button", text: t.prev, disabled: i === 0, onclick: function () {
+          clearTimeout(advanceTimer); state.idx--; render();
+        } }),
+        el("button", { class: "btn", type: "button", text: t.next, disabled: state.answers[i] === null, onclick: function () {
+          clearTimeout(advanceTimer); goNext();
+        } })
+      ]));
+    }
+
+    else if (state.page === "review") {
+      card.appendChild(el("h1", { text: t.reviewTitle }));
+      card.appendChild(el("p", { text: t.reviewText }));
+      card.appendChild(el("div", { class: "row" }, [
+        el("button", { class: "btn secondary", type: "button", text: t.prev, onclick: function () {
+          state.page = "question"; state.idx = 19; render();
+        } }),
+        el("button", { class: "btn", type: "button", text: t.submit, onclick: submit })
+      ]));
+    }
+
+    else if (state.page === "submitting") {
+      card.appendChild(el("p", { class: "center", text: t.submitting }));
+    }
+
+    else if (state.page === "done") {
+      var s = state.scores;
+      card.appendChild(el("h1", { text: t.doneTitle }));
+      card.appendChild(el("p", { text: t.doneLead }));
+      var grid = el("div", { class: "scores" });
+      [["general", s.general], ["intrinsic", s.intrinsic], ["extrinsic", s.extrinsic]].forEach(function (pair) {
+        grid.appendChild(el("div", { class: "score" }, [
+          el("div", { class: "v", text: pair[1].toFixed(2) }),
+          el("div", { class: "k", text: t[pair[0]] })
+        ]));
+      });
+      card.appendChild(grid);
+      card.appendChild(el("p", { class: "note", text: t.doneNote }));
+    }
+
+    else if (state.page === "error") {
+      card.appendChild(el("h1", { class: "error", text: t.errorTitle }));
+      card.appendChild(el("p", { text: t.errorText }));
+      card.appendChild(el("button", { class: "btn", type: "button", text: t.retry, onclick: submit }));
+    }
+
+    app.appendChild(card);
+  }
+
+  function choose(val) {
+    state.answers[state.idx] = val;
+    render();
+    clearTimeout(advanceTimer);
+    advanceTimer = setTimeout(goNext, 250);
+  }
+
+  function goNext() {
+    if (state.answers[state.idx] === null) return;
+    if (state.idx < 19) { state.idx++; } else { state.page = "review"; }
+    render(); window.scrollTo(0, 0);
+  }
+
+  function submit() {
+    if (state.sent) return;
+    if (state.answers.some(function (a) { return a === null; })) return;
+    state.page = "submitting"; render();
+
+    var payload = {
+      id: state.id,
+      duration_sec: Math.min(86400, Math.max(0, Math.round((Date.now() - state.startTime) / 1000)))
+    };
+    for (var n = 1; n <= 20; n++) payload["q" + n] = state.answers[n - 1];
+
+    fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+      redirect: "follow"
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.ok === true) {
+          state.sent = true;
+          state.scores = computeScores();
+          state.page = "done";
+        } else {
+          state.page = "error";
+        }
+        render(); window.scrollTo(0, 0);
+      })
+      .catch(function () { state.page = "error"; render(); });
+  }
+
+  langBtn.addEventListener("click", function () {
+    state.lang = state.lang === "zh" ? "en" : "zh";
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
